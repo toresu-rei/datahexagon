@@ -1,7 +1,75 @@
 <!DOCTYPE html>
 <html>
     <head>
-        <title>DataHexagon</title>
+        <?php
+            ini_set('display_errors', '1');
+            error_reporting(E_ALL);
+			require("../app/db.php");
+            $dir = "";
+            $username = "";
+            $user_id = -1;
+            $serverMSG = "";
+			$createUser = false;
+			$pageTitle = "Home";
+
+            if ($_SERVER["REQUEST_METHOD"] === 'POST') {
+				if (isset($_POST["register"])) {
+					$password =  password_hash($_POST["password"], PASSWORD_BCRYPT);
+                    $user_data = '{"directories":[], "settings":{}}';
+                    $user = mysqli_query($connection,"select * from `Users` where username = '" . $_POST["username"] . "';");
+                    if (mysqli_num_rows($user) == 0) {
+						$username = $_POST["username"];
+                        mysqli_query($connection,"insert into `Users` (username,password,email,user_data) values ('" .
+                                     $_POST["username"] . "','" . $password . "','" . $_POST["email"] . "','" . $user_data . "');");
+                        $createUser = true;
+
+                        if ($createUser) {
+                            mkdir(getcwd()."/".strtolower($_POST["username"]), 0775);
+                            $text = "<h1>Welcome to Data Hexagon</h1>";
+                            touch(getcwd()."/".strtolower($_POST["username"]) . "/Welcome.htm");
+                            $textFile = fopen(getcwd()."/".strtolower($_POST["username"]) . "/Welcome.htm", "w");
+                            fwrite($textFile, $text);
+                            fclose($textFile);
+                        }
+                    }  else {    // else the user already exists:
+                       $serverMSG = "Unfortunately the username entered is not available; please try another.";
+                    }
+				}
+
+				if (isset($_POST["login"])) {
+                    $user = mysqli_query($connection,"select * from `Users` where username = '" . $_POST["username"] . "';");
+                    $user = mysqli_fetch_array($user);
+                    if (password_verify($_POST["password"], $user["password"])) {
+                        $username = $_POST["username"];
+                        $password = $_POST["password"];
+                        $user_id = $user["id"];
+                    } else {
+                        $serverMSG = "Incorrect Username Or Password.";
+                    }
+				}
+
+            } else {
+				if (count(explode("/", $_SERVER['REQUEST_URI'])) > 3) {
+					$dir = substr($_SERVER['REQUEST_URI'], 0, strlen($_SERVER['REQUEST_URI'])-1);
+					$shares = mysqli_query($connection, "select * from `Shares` where directory = '" . $dir . "';");
+					if (mysqli_num_rows($shares) > 0) {
+						$share = mysqli_fetch_array($shares);
+						if ($share["public"] == 1) {
+							$pageTitle = $dir;
+							$username = "anonymous";
+							$password = "anonymous";
+						} else {
+							header('Location: /');
+						}
+					} else {
+						header('Location: /');
+					}
+
+				}
+			}
+			mysqli_close($connection);
+        ?>
+        <title><?php echo $pageTitle . " | DataHexagon"; ?></title>
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name='theme-color' content='rgb(40, 40, 40)'>
 		<meta name="description" content="Minimal web based desktop environment." >
@@ -22,6 +90,7 @@
         <header>
 
         </header>
+        <?php if ($username != "") { ?>
         <form class='fileManagement' action="?" method="POST" onsubmit="return false;" enctype="multipart/form-data">
             <aside class="root">
             	<nav>
@@ -88,9 +157,14 @@
             <input name="password" type='hidden' value="<?php echo $password; ?>" />
         </form>
         <div class="lightbox" style="display: none;" onclick="app.showMenu('none')"></div>
+        <?php } else { ?>
         <div class="formContainer">
             <h1>Data Hexagon</h1>
             <h2 class="title">Log in to upload, create and edit your documents or files.</h2>
+    	<?php   if (strlen($serverMSG) > 0) {
+                echo "<h2 class='server'>$serverMSG</h2>";
+            }
+		?>
             <input type='button' value='Sign In' id='show-signin'>
             <input type='button' value='Register' id='show-register'>
              <form action = "?" method="POST" id='signin-form' class='hidden'>
@@ -117,12 +191,18 @@
                 </div>
             </form>
 		</div>
+<<<<<<<< HEAD:web/index.html
         <script src="/lib/three.js"></script>
+========
+        <?php } ?>
+        <script src="/app/lib/three.js"></script>
+>>>>>>>> parent of 483a6cd (removing old php code):web/index.php
 <!--
         <script src="/lib/three.js-extensions/sources/RenderManager.js"></script>
         <script src="/lib/three.js-extensions/sources/Shaders.js"></script>
         <script src="/lib/three.js-extensions/sources/Utils.js"></script>
 -->
+<<<<<<<< HEAD:web/index.html
         <script src="/lib/socket.io/socket.io.js"></script>
         <script src="/app/js/ui.js"></script>
         <script src="/app/js/app.js"></script>
@@ -135,13 +215,30 @@
 		<script src="/lib/codemirror/markdown.js" ></script>
 		<script src="/lib/codemirror/xml.js" ></script>
 		<script src="/lib/codemirror/clike.js" ></script>
+========
+        <script src="/app/lib/socket.io/socket.io.js"></script>
+        <script src="/app/dist/js/ui.js"></script>
+        <script src="/app/dist/js/app.js"></script>
+        <script src="/app/dist/js/main.js"></script>
+        <script src="/app/dist/js/world.js"></script>
+        <script src="/app/dist/js/applet.js"></script>
+		<script src="/app/lib/codemirror/codemirror.js" ></script>
+		<script src="/app/lib/codemirror/css.js" ></script>
+		<script src="/app/lib/codemirror/javascript.js" ></script>
+		<script src="/app/lib/codemirror/markdown.js" ></script>
+		<script src="/app/lib/codemirror/xml.js" ></script>
+		<script src="/app/lib/codemirror/clike.js" ></script>
+         <?php if ($username != "") { ?>
+>>>>>>>> parent of 483a6cd (removing old php code):web/index.php
         <script>
-            app.user.name = "";
-            app.user.id = 0;
+            app.user.name = "<?php echo $username; ?>";
+            app.user.id = <?php echo $user_id; ?>;
             document.addEventListener("DOMContentLoaded", function () {
-
+            <?php if ($username == "anonymous") { ?>
+                    openFolder("<?php echo $dir; ?>");
+            <?php } else { ?>
                     openFolder("/"+app.user.name.toLowerCase());
-
+            <?php } ?>
 			});
         </script>
 		<?php } ?>

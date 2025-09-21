@@ -519,7 +519,7 @@ function init () {
 	}
 	document.body.setAttribute("class", app.theme);
 
-    console.log("Data Hexagon (C) "+(new Date().getFullYear()) + " jeremy@spacehexagon.com");
+    console.log("Data Hexagon (C) "+(new Date().getFullYear()) + " rei@spacehexagon.com");
 	console.log("https://github.com/SpaceHexagon/datahexagon");
 
 	app.page = page;
